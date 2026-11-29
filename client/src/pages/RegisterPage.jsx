@@ -24,18 +24,38 @@ export const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp');
+    // Validate dữ liệu đầu vào trước khi gọi API
+    const name = formData.name.trim();
+    const username = formData.username.trim();
+    const email = formData.email.trim();
+    if (!name || !username || !email || !formData.password) {
+      setError('Vui lòng điền đầy đủ các trường thông tin');
+      return;
+    }
+    if (name.length > 50) {
+      setError('Họ và tên tối đa 50 ký tự');
+      return;
+    }
+    if (!/^[a-z0-9_.]{3,30}$/i.test(username)) {
+      setError('Tên người dùng 3-30 ký tự, chỉ gồm chữ, số, dấu chấm và gạch dưới');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError('Email không đúng định dạng');
       return;
     }
     if (formData.password.length < 6) {
       setError('Mật khẩu phải có tối thiểu 6 ký tự');
       return;
     }
+    if (formData.password !== formData.confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp');
+      return;
+    }
 
     try {
       setLoading(true);
-      await register(formData.name, formData.username, formData.email, formData.password);
+      await register(name, username, email, formData.password);
       navigate('/');
     } catch (err) {
       setError(err.response?.data?.message || 'Đăng ký không thành công, vui lòng thử lại');
@@ -61,7 +81,7 @@ export const RegisterPage = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">Họ và tên</label>
           <input

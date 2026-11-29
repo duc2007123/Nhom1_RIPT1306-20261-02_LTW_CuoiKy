@@ -3,50 +3,61 @@ import axios from 'axios';
 
 /**
  * Custom Hook: useFetch
- * Thực hiện gọi API với đầy đủ các trạng thái loading, data, error và hàm refetch.
- * Có cleanup AbortController để ngăn ngừa memory leak khi unmount.
+ * Gọi API GET với đầy đủ các trạng thái loading, data, error và hàm refetch.
+ *   const { data, loading, error, refetch, setData } = useFetch('/api/users/search', { params: { q } });
+ * - url = null / '' -> không gọi API (dùng khi chưa đủ dữ liệu đầu vào).
+ * - Tự gắn token đăng nhập từ localStorage.
+ * - Hủy request cũ bằng AbortController khi url/params đổi hoặc component unmount (tránh memory leak).
  */
 export const useFetch = (url, options = {}, deps = []) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [result, setResult] = useState({ key: null, data: null, error: null });
 
-  const fetchData = useCallback(async () => {
-    if (!url) return;
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-
-    try {
-      const token = localStorage.getItem('token');
-      const headers = {
-        ...options.headers,
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      };
-
-      const res = await axios.get(url, {
-        ...options,
-        headers,
-        signal: controller.signal
-      });
-
-      setData(res.data.data !== undefined ? res.data.data : res.data);
-    } catch (err) {
-      if (!axios.isCancel(err)) {
-        setError(err.response?.data?.message || err.message || 'Lỗi khi tải dữ liệu');
-      }
-    } finally {
-      setLoading(false);
-    }
-
-    return () => controller.abort();
-  }, [url, ...deps]);
+  // So sánh params / deps theo giá trị để không gọi API lặp vô hạn khi truyền object mới mỗi lần render
+  const paramsKey = JSON.stringify(options.params || {});
+  const depsKey = JSON.stringify(deps);
+  const requestKey = url ? `${url}|${paramsKey}|${depsKey}|${reloadKey}` : null;
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (!url) return undefined;
 
-  return { data, loading, error, refetch: fetchData };
+    const controller = new AbortController();
+    const token = localStorage.getItem('token');
+
+    axios
+      .get(url, {
+        params: JSON.parse(paramsKey),
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal
+      })
+      .then((res) => {
+        const payload = res.data.data !== undefined ? res.data.data : res.data;
+        setResult({ key: requestKey, data: payload, error: null });
+      })
+      .catch((err) => {
+        if (axios.isCancel(err)) return;
+        const message = err.response?.data?.message || err.message || 'Lỗi khi tải dữ liệu';
+        setResult({ key: requestKey, data: null, error: message });
+      });
+
+    // Cleanup: hủy request khi url thay đổi hoặc component unmount
+    return () => controller.abort();
+  }, [url, paramsKey, requestKey]);
+
+  // Đang tải khi request hiện tại chưa có kết quả
+  const loading = Boolean(url) && result.key !== requestKey;
+
+  const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // Cho phép component cập nhật dữ liệu cục bộ (vd: optimistic update)
+  const setData = useCallback((updater) => {
+    setResult((prev) => ({
+      ...prev,
+      data: typeof updater === 'function' ? updater(prev.data) : updater
+    }));
+  }, []);
+
+  return { data: result.data, loading, error: loading ? null : result.error, refetch, setData };
 };
 
 export default useFetch;
