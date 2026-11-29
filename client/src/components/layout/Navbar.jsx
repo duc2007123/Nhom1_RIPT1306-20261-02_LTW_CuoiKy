@@ -1,26 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { Compass, PlusCircle, MapPin, Bell, User as UserIcon, LogOut, Search, Shield } from 'lucide-react';
+import { Compass, PlusCircle, MapPin, User as UserIcon, LogOut, Search, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { socket } from '../../socket/socketClient';
+import NotificationBell from '../notifications/NotificationBell';
 
 export const Navbar = ({ onSearchChange }) => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
-  const [unreadCount, setUnreadCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
-
-  // Socket listener for real-time notifications
-  useEffect(() => {
-    const handleNewNotification = (data) => {
-      setUnreadCount((prev) => prev + 1);
-    };
-
-    socket.on('new_notification', handleNewNotification);
-    return () => {
-      socket.off('new_notification', handleNewNotification);
-    };
-  }, []);
 
   const handleLogout = () => {
     logout();
@@ -103,15 +90,8 @@ export const Navbar = ({ onSearchChange }) => {
           {/* User actions */}
           {isAuthenticated ? (
             <div className="flex items-center gap-3 pl-2 border-l border-slate-200">
-              {/* Notification icon */}
-              <div className="relative cursor-pointer p-2 rounded-full hover:bg-slate-100 text-slate-600 transition-colors">
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </div>
+              {/* Notification bell with 30s polling + realtime */}
+              {isAuthenticated && <NotificationBell />}
 
               {/* Profile avatar link */}
               <Link

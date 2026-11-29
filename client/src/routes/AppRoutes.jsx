@@ -7,7 +7,7 @@ import MapPage from '../pages/MapPage';
 import ProfilePage from '../pages/ProfilePage';
 import CreatePostPage from '../pages/CreatePostPage';
 import EditPostPage from '../pages/EditPostPage';
-import AdminPage from '../pages/AdminPage';
+import AdminDashboard from '../pages/Admin/AdminDashboard';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import NotFoundPage from '../pages/NotFoundPage';
@@ -51,7 +51,7 @@ export const AppRoutes = () => {
           path="admin"
           element={
             <ProtectedRoute adminOnly>
-              <AdminPage />
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
