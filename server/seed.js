@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs';
 import User from './models/User.js';
 import Post from './models/Post.js';
 import Comment from './models/Comment.js';
+import Notification from './models/Notification.js';
+import Report from './models/Report.js';
 
 dotenv.config();
 
@@ -12,16 +14,16 @@ const seedData = async () => {
     await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/travel_journal');
     console.log('[Seed] Connected to MongoDB');
 
-    // Clear existing data
     await User.deleteMany({});
     await Post.deleteMany({});
     await Comment.deleteMany({});
+    await Notification.deleteMany({});
+    await Report.deleteMany({});
     console.log('[Seed] Cleared old collections');
 
     const salt = await bcrypt.genSalt(10);
     const hashPassword = (pw) => bcrypt.hashSync(pw, salt);
 
-    // 1. Create Users
     const users = await User.create([
       {
         name: 'Quản Trị Viên',
@@ -63,7 +65,6 @@ const seedData = async () => {
 
     const [admin, nam, linh, hoang] = users;
 
-    // Follow relationships: Nam follows Linh and Hoang; Linh follows Nam
     nam.following.push(linh._id, hoang._id);
     linh.followers.push(nam._id);
     hoang.followers.push(nam._id);
@@ -76,7 +77,6 @@ const seedData = async () => {
     await hoang.save();
     console.log('[Seed] Users and Follow relationships created');
 
-    // 2. Create Posts
     const posts = await Post.create([
       {
         title: 'Chinh phục Mã Pí Lèng - 3 ngày 2 đêm săn mây Hà Giang',
@@ -121,7 +121,7 @@ const seedData = async () => {
         coordinates: { lat: 11.9404, lng: 108.4583 },
         travelDate: new Date('2026-11-02'),
         cost: 1500000,
-        visibility: 'followers', // Followers-only post for testing security
+        visibility: 'followers',
         author: nam._id,
         likes: [linh._id],
         hashtags: ['dalat', 'sanmay', 'camping', 'private']
@@ -161,7 +161,6 @@ const seedData = async () => {
 
     console.log(`[Seed] Created ${posts.length} travel posts`);
 
-    // 3. Create Comments (including 1-level nested replies)
     const topComment = await Comment.create({
       post: posts[0]._id,
       author: linh._id,
@@ -169,15 +168,51 @@ const seedData = async () => {
       parentId: null
     });
 
-    // 1-level reply:
     await Comment.create({
       post: posts[0]._id,
       author: nam._id,
       content: 'Anh thuê ngay gần bến xe Hà Giang em nhé, xe số leo đèo rất khỏe và chủ xe nhiệt tình lắm!',
-      parentId: topComment._id // Level 1 reply referencing parent comment
+      parentId: topComment._id
     });
 
     console.log('[Seed] Created sample comments with 1-level nested reply');
+
+    const sampleReport = await Report.create({
+      reporter: linh._id,
+      post: posts[3]._id,
+      reason: 'other',
+      description: 'Bài viết cần kiểm tra lại thông tin lịch trình và chi phí.',
+      status: 'pending'
+    });
+
+    const sampleNotifications = await Notification.create([
+      {
+        recipient: nam._id,
+        sender: linh._id,
+        type: 'like',
+        post: posts[0]._id,
+        message: 'Khánh Linh đã thích bài viết "Chinh phục Mã Pí Lèng - 3 ngày 2 đêm săn mây Hà Giang".',
+        isRead: false
+      },
+      {
+        recipient: linh._id,
+        sender: hoang._id,
+        type: 'comment',
+        post: posts[4]._id,
+        message: 'Minh Hoàng đã bình luận về bài viết "Khám phá Tràng An Ninh Bình - Di sản thiên nhiên thế giới".',
+        isRead: false
+      },
+      {
+        recipient: nam._id,
+        sender: admin._id,
+        type: 'follow',
+        post: null,
+        message: 'Hệ thống đã kích hoạt đầy đủ tính năng thông báo và kiểm duyệt cho tài khoản của bạn.',
+        isRead: true
+      }
+    ]);
+
+    console.log(`[Seed] Created ${sampleNotifications.length} notifications and report ${sampleReport._id}`);
     console.log('--- SEED COMPLETED SUCCESSFULLY ---');
     console.log('Demo Accounts:');
     console.log('  Admin:  admin@travel.com / admin123');
