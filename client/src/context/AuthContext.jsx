@@ -65,8 +65,18 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
+  // Cập nhật một phần thông tin user (sau khi sửa trang cá nhân, theo dõi...) và đồng bộ localStorage
+  const updateUser = (patch) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, updateUser, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

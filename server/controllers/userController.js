@@ -1,5 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
+import { uploadDir } from '../middleware/uploadMiddleware.js';
 import Post from '../models/Post.js';
 import { sendNotificationToUser } from '../socket/socketHandler.js';
 
@@ -37,22 +40,37 @@ export const followUser = async (req, res, next) => {
 
     let followersCount = 0;
     if (mongoose.connection.readyState === 1) {
+      if (!mongoose.isValidObjectId(targetUserId)) {
+        return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
+      }
       const targetUser = await User.findById(targetUserId);
-      if (!targetUser) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+      if (!targetUser || targetUser.isLocked) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+
+      const alreadyFollowing = targetUser.followers.some((fId) => fId.toString() === currentUserId.toString());
 
       await User.findByIdAndUpdate(currentUserId, { $addToSet: { following: targetUserId } });
       const updatedTarget = await User.findByIdAndUpdate(
         targetUserId,
         { $addToSet: { followers: currentUserId } },
         { new: true }
-      );
+      ).select('followers');
       followersCount = updatedTarget?.followers?.length || 0;
 
-      sendNotificationToUser(targetUserId, {
-        type: 'follow',
-        sender: { _id: req.user._id, name: req.user.name, avatar: req.user.avatar },
-        message: `${req.user.name} đã bắt đầu theo dõi bạn`,
-        createdAt: new Date()
+      // Chỉ gửi thông báo ở lần theo dõi đầu tiên (tránh spam khi bấm lặp lại)
+      if (!alreadyFollowing) {
+        sendNotificationToUser(targetUserId, {
+          type: 'follow',
+          sender: { _id: req.user._id, name: req.user.name, avatar: req.user.avatar },
+          message: `${req.user.name} đã bắt đầu theo dõi bạn`,
+          createdAt: new Date()
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Đã theo dõi người dùng',
+        isFollowing: true,
+        followersCount: updatedTarget?.followers?.length || 0
       });
     }
 
@@ -78,18 +96,18 @@ export const unfollowUser = async (req, res, next) => {
     if (targetUserId.toString() === currentUserId.toString()) {
       return res.status(400).json({ success: false, message: 'Bạn không thể tự hủy theo dõi chính mình' });
     }
-
-    let followersCount = 0;
     if (mongoose.connection.readyState === 1) {
+      if (!mongoose.isValidObjectId(targetUserId)) {
+        return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
+      }
       const targetUser = await User.findById(targetUserId);
       if (!targetUser) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
-
       await User.findByIdAndUpdate(currentUserId, { $pull: { following: targetUserId } });
       const updatedTarget = await User.findByIdAndUpdate(
         targetUserId,
         { $pull: { followers: currentUserId } },
         { new: true }
-      );
+      ).select('followers');
       followersCount = updatedTarget?.followers?.length || 0;
     }
 
@@ -275,6 +293,89 @@ export const getUserProfile = async (req, res, next) => {
         isFollowing
       }
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Cập nhật thông tin cá nhân (họ tên, giới thiệu, ảnh đại diện)
+// @route   PUT /api/users/profile   (multipart/form-data: name, bio, avatar[file])
+// @access  Private
+export const updateProfile = async (req, res, next) => {
+  try {
+    const errors = [];
+    const updates = {};
+
+    if (req.body.name !== undefined) {
+      const name = String(req.body.name).trim();
+      if (!name) errors.push('Họ và tên không được để trống');
+      else if (name.length > 50) errors.push('Họ và tên tối đa 50 ký tự');
+      else updates.name = name;
+    }
+
+    if (req.body.bio !== undefined) {
+      const bio = String(req.body.bio).trim();
+      if (bio.length > 200) errors.push('Phần giới thiệu tối đa 200 ký tự');
+      else updates.bio = bio;
+    }
+
+    if (errors.length > 0) {
+      if (req.file) fs.promises.unlink(req.file.path).catch(() => {});
+      return res.status(400).json({ success: false, message: errors.join(', ') });
+    }
+
+    if (req.file) updates.avatar = `/uploads/${req.file.filename}`;
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({
+        success: true,
+        message: 'Đã cập nhật trang cá nhân (Chế độ offline dự phòng)',
+        data: { ...(req.user.toObject ? req.user.toObject() : req.user), ...updates }
+      });
+    }
+
+    const oldAvatar = req.user.avatar;
+    const user = await User.findByIdAndUpdate(req.user._id, updates, {
+      new: true,
+      runValidators: true
+    }).select('-password');
+
+    // Xóa file ảnh đại diện cũ nếu là ảnh đã upload lên server
+    if (updates.avatar && oldAvatar && oldAvatar.startsWith('/uploads/')) {
+      fs.promises.unlink(path.join(uploadDir, path.basename(oldAvatar))).catch(() => {});
+    }
+
+    res.status(200).json({ success: true, message: 'Đã cập nhật trang cá nhân', data: user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Tìm người dùng theo tên / username (dùng với useDebounce ở client)
+// @route   GET /api/users/search?q=
+// @access  Public
+export const searchUsers = async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 50);
+    if (!q) return res.status(200).json({ success: true, count: 0, data: [] });
+
+    if (mongoose.connection.readyState !== 1) {
+      const keyword = q.toLowerCase();
+      const data = fallbackSuggestions.filter(
+        (u) => u.name.toLowerCase().includes(keyword) || u.username.includes(keyword)
+      );
+      return res.status(200).json({ success: true, count: data.length, data });
+    }
+
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const users = await User.find({
+      isLocked: false,
+      $or: [{ name: regex }, { username: regex }]
+    })
+      .select('name username avatar bio')
+      .limit(10);
+
+    res.status(200).json({ success: true, count: users.length, data: users });
   } catch (error) {
     next(error);
   }

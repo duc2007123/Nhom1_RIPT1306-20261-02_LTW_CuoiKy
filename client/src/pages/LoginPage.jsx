@@ -53,7 +53,7 @@ export const LoginPage = () => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">Email hoặc Tên người dùng</label>
           <input

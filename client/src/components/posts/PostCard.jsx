@@ -266,7 +266,9 @@ export const PostCard = ({ post, onPostDeleted }) => {
       {showComments && (
         <CommentSection
           postId={post._id}
+          postAuthorId={post.author?._id || post.author}
           onCommentAdded={() => setCommentsCount((c) => c + 1)}
+          onCommentDeleted={(count) => setCommentsCount((c) => Math.max(0, c - count))}
         />
       )}
     </article>

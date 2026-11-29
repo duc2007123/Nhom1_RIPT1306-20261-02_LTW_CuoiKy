@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { UserCheck, UserPlus, MapPin, Calendar, Grid, Map as MapIcon, Lock } from 'lucide-react';
+import { UserCheck, UserPlus, MapPin, Calendar, Grid, Map as MapIcon, Lock, Pencil } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import PostCard from '../components/posts/PostCard';
 import LeafletMap from '../components/map/LeafletMap';
+import EditProfileModal from '../components/profile/EditProfileModal';
+import UserSearch from '../components/profile/UserSearch';
 
 export const ProfilePage = () => {
   const { id } = useParams(); // Requirement: dynamic route + useParams
@@ -15,6 +17,7 @@ export const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState('posts'); // 'posts' or 'map'
   const [isFollowing, setIsFollowing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
 
   const isMe = currentUser && currentUser._id === id;
 
@@ -97,6 +100,11 @@ export const ProfilePage = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      {/* Tìm thành viên khác (useDebounce + useFetch) */}
+      <div className="flex justify-end">
+        <UserSearch />
+      </div>
+
       {/* Profile Header Card */}
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
@@ -112,6 +120,16 @@ export const ProfilePage = () => {
                 <h1 className="text-2xl font-black text-slate-900 tracking-tight">{profile.name}</h1>
                 <p className="text-xs text-slate-400 font-medium">@{profile.username}</p>
               </div>
+
+              {isMe && (
+                <button
+                  onClick={() => setEditing(true)}
+                  className="px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                >
+                  <Pencil className="w-4 h-4" />
+                  Chỉnh sửa trang cá nhân
+                </button>
+              )}
 
               {!isMe && isAuthenticated && (
                 <button
@@ -207,6 +225,16 @@ export const ProfilePage = () => {
           </p>
           <LeafletMap locations={userLocations} />
         </div>
+      )}
+
+      {editing && (
+        <EditProfileModal
+          open
+          onClose={() => setEditing(false)}
+          onSaved={(updated) =>
+            setProfile((prev) => ({ ...prev, name: updated.name, bio: updated.bio, avatar: updated.avatar }))
+          }
+        />
       )}
     </div>
   );
