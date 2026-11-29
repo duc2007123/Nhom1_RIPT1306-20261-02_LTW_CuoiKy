@@ -51,6 +51,20 @@ export const registerUser = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Vui lòng điền đầy đủ các trường thông tin' });
     }
 
+    // Validate dữ liệu đầu vào ở server
+    if (!/^[a-z0-9_.]{3,30}$/i.test(username)) {
+      return res.status(400).json({ success: false, message: 'Tên người dùng 3-30 ký tự, chỉ gồm chữ, số, dấu chấm và gạch dưới' });
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Email không đúng định dạng' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: 'Mật khẩu phải có tối thiểu 6 ký tự' });
+    }
+    if (name.trim().length > 50) {
+      return res.status(400).json({ success: false, message: 'Họ và tên tối đa 50 ký tự' });
+    }
+
     const isDbConnected = mongoose.connection.readyState === 1;
 
     if (isDbConnected) {

@@ -5,10 +5,9 @@ import {
   createPost,
   updatePost,
   deletePost,
-  toggleLikePost,
-  getPostComments,
-  addPostComment
+  toggleLikePost
 } from '../controllers/postController.js';
+import { getPostComments, addPostComment } from '../controllers/commentController.js';
 import { protect, optionalAuth } from '../middleware/authMiddleware.js';
 import { uploadPostImages } from '../middleware/uploadMiddleware.js';
 
@@ -30,7 +29,7 @@ router.post('/:id/like', protect, toggleLikePost);
 
 // Comments & 1-level replies for post
 router.route('/:id/comments')
-  .get(getPostComments)
+  .get(optionalAuth, getPostComments)
   .post(protect, addPostComment);
 
 export default router;

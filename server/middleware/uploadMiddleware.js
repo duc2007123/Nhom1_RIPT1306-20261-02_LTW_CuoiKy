@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Ensure uploads directory exists in server/uploads
-const uploadDir = path.join(__dirname, '../uploads');
+export const uploadDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -45,3 +45,23 @@ export const uploadPostImages = multer({
   },
   fileFilter
 });
+
+// Thành viên 2: upload 1 ảnh đại diện (field "avatar"), tối đa 2MB, kiểm tra định dạng ở server
+const avatarMulter = multer({
+  storage,
+  limits: {
+    fileSize: 2 * 1024 * 1024,
+    files: 1
+  },
+  fileFilter
+});
+
+export const uploadAvatar = (req, res, next) => {
+  avatarMulter.single('avatar')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ success: false, message: 'Ảnh đại diện tối đa 2MB' });
+    }
+    return res.status(400).json({ success: false, message: err.message || 'Upload ảnh đại diện thất bại' });
+  });
+};
