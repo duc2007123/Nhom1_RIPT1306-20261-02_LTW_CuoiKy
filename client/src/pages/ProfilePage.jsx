@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import PostCard from '../components/posts/PostCard';
 import LeafletMap from '../components/map/LeafletMap';
 import EditProfileModal from '../components/profile/EditProfileModal';
+import FollowListModal from '../components/profile/FollowListModal';
 import UserSearch from '../components/profile/UserSearch';
 
 export const ProfilePage = () => {
@@ -18,6 +19,7 @@ export const ProfilePage = () => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [followModal, setFollowModal] = useState(null); // null | 'followers' | 'following'
 
   const isMe = currentUser && currentUser._id === id;
 
@@ -159,20 +161,30 @@ export const ProfilePage = () => {
               {profile.bio || 'Chưa cập nhật phần giới thiệu bản thân.'}
             </p>
 
-            {/* Metrics Bar */}
+            {/* Metrics Bar — bấm vào Followers / Following để mở danh sách */}
             <div className="flex items-center justify-center sm:justify-start gap-6 pt-2 border-t border-slate-100 text-xs">
               <div>
                 <span className="font-black text-slate-900 text-sm">{profile.postsCount || userPosts.length}</span>{' '}
                 <span className="text-slate-500">Bài viết</span>
               </div>
-              <div>
+              <button
+                type="button"
+                onClick={() => setFollowModal('followers')}
+                className="hover:opacity-70 transition-opacity"
+                title="Xem danh sách người theo dõi"
+              >
                 <span className="font-black text-slate-900 text-sm">{profile.followersCount || 0}</span>{' '}
-                <span className="text-slate-500">Người theo dõi</span>
-              </div>
-              <div>
+                <span className="text-slate-500 hover:text-emerald-600 transition-colors">Người theo dõi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFollowModal('following')}
+                className="hover:opacity-70 transition-opacity"
+                title="Xem danh sách đang theo dõi"
+              >
                 <span className="font-black text-slate-900 text-sm">{profile.followingCount || 0}</span>{' '}
-                <span className="text-slate-500">Đang theo dõi</span>
-              </div>
+                <span className="text-slate-500 hover:text-emerald-600 transition-colors">Đang theo dõi</span>
+              </button>
             </div>
           </div>
         </div>
@@ -225,6 +237,15 @@ export const ProfilePage = () => {
           </p>
           <LeafletMap locations={userLocations} />
         </div>
+      )}
+
+      {/* Popup danh sách Người theo dõi / Đang theo dõi */}
+      {followModal && (
+        <FollowListModal
+          userId={id}
+          type={followModal}
+          onClose={() => setFollowModal(null)}
+        />
       )}
 
       {editing && (

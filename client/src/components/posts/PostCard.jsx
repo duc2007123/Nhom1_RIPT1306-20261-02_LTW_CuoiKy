@@ -127,6 +127,17 @@ export const PostCard = ({ post, onPostDeleted }) => {
           )}
 
           {(isAuthor || isAdmin) && (
+            <Link
+              to={`/edit-post/${post._id}`}
+              className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors"
+              title="Chỉnh sửa bài viết"
+              aria-label="Chỉnh sửa bài viết"
+            >
+              <Edit3 className="w-4 h-4" />
+            </Link>
+          )}
+
+          {(isAuthor || isAdmin) && (
             <button
               onClick={handleDelete}
               className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
@@ -176,10 +187,14 @@ export const PostCard = ({ post, onPostDeleted }) => {
 
         {/* Travel Highlights Bar (Location, Date, Cost) */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">
+          <Link
+            to={`/?location=${encodeURIComponent(post.location || '')}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100 hover:text-emerald-800 transition-colors"
+            title={`Xem tất cả bài viết tại ${post.location}`}
+          >
             <MapPin className="w-3.5 h-3.5" />
             {post.location}
-          </span>
+          </Link>
 
           {formattedDate && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">

@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import bcrypt from 'bcryptjs';
 import User from './models/User.js';
 import Post from './models/Post.js';
 import Comment from './models/Comment.js';
@@ -21,15 +20,14 @@ const seedData = async () => {
     await Report.deleteMany({});
     console.log('[Seed] Cleared old collections');
 
-    const salt = await bcrypt.genSalt(10);
-    const hashPassword = (pw) => bcrypt.hashSync(pw, salt);
-
+    // Truyền mật khẩu thô — hook pre('save') của User model sẽ tự hash.
+    // KHÔNG hash trước ở đây (trước đây hash 2 lớp khiến đăng nhập luôn sai).
     const users = await User.create([
       {
         name: 'Quản Trị Viên',
         username: 'admin',
         email: 'admin@travel.com',
-        password: hashPassword('admin123'),
+        password: 'admin123',
         role: 'admin',
         avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
         bio: 'Hệ thống Quản trị Nhật ký Du lịch TravelGram.'
@@ -38,7 +36,7 @@ const seedData = async () => {
         name: 'Hoàng Nam',
         username: 'hoangnam_traveler',
         email: 'nam@travel.com',
-        password: hashPassword('123456'),
+        password: '123456',
         role: 'member',
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
         bio: 'Kẻ mê xê dịch, thích ngắm bình minh trên các cung đèo Tây Bắc 🌄.'
@@ -47,7 +45,7 @@ const seedData = async () => {
         name: 'Khánh Linh',
         username: 'khanhlinh_wander',
         email: 'linh@travel.com',
-        password: hashPassword('123456'),
+        password: '123456',
         role: 'member',
         avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80',
         bio: 'Foodie & Travel Blogger. Tìm kiếm quán cà phê chill và biển xanh cát trắng 🏝️.'
@@ -56,7 +54,7 @@ const seedData = async () => {
         name: 'Minh Hoàng',
         username: 'hoang_backpacker',
         email: 'hoang@travel.com',
-        password: hashPassword('123456'),
+        password: '123456',
         role: 'member',
         avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
         bio: 'Nhiếp ảnh gia nghiệp dư. Đam mê săn mây và cắm trại ngoài trời ⛺.'

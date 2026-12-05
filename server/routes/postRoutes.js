@@ -5,7 +5,8 @@ import {
   createPost,
   updatePost,
   deletePost,
-  toggleLikePost
+  toggleLikePost,
+  suggestLocations
 } from '../controllers/postController.js';
 import { getPostComments, addPostComment } from '../controllers/commentController.js';
 import { protect, optionalAuth } from '../middleware/authMiddleware.js';
@@ -17,6 +18,9 @@ const router = express.Router();
 router.route('/')
   .get(optionalAuth, getFeedPosts)
   .post(protect, uploadPostImages.array('images', 6), createPost);
+
+// Location suggestions for the search bar (đặt trước /:id để không bị nuốt)
+router.get('/locations/suggest', suggestLocations);
 
 // Single post operations
 router.route('/:id')

@@ -6,7 +6,8 @@ import FeedPage from '../pages/FeedPage';
 import MapPage from '../pages/MapPage';
 import ProfilePage from '../pages/ProfilePage';
 import CreatePostPage from '../pages/CreatePostPage';
-import AdminPage from '../pages/AdminPage';
+import EditPostPage from '../pages/EditPostPage';
+import AdminDashboard from '../pages/Admin/AdminDashboard';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import NotFoundPage from '../pages/NotFoundPage';
@@ -35,12 +36,22 @@ export const AppRoutes = () => {
           }
         />
 
+        {/* Protected Route: Edit Post */}
+        <Route
+          path="edit-post/:id"
+          element={
+            <ProtectedRoute>
+              <EditPostPage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* Protected Route: Admin Dashboard */}
         <Route
           path="admin"
           element={
             <ProtectedRoute adminOnly>
-              <AdminPage />
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />

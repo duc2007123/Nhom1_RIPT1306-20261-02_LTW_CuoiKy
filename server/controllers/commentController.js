@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
-import { sendNotificationToUser } from '../socket/socketHandler.js';
+import { notifyUser } from '../socket/socketHandler.js';
 
 // Thành viên 2: CRUD bình luận + trả lời 1 cấp (parentId)
 
@@ -158,17 +158,18 @@ export const addPostComment = async (req, res, next) => {
     const notifyTargets = new Set([post.author.toString()]);
     if (repliedUserId) notifyTargets.add(repliedUserId.toString());
     notifyTargets.delete(req.user._id.toString());
-    notifyTargets.forEach((targetId) => {
-      sendNotificationToUser(targetId, {
-        type: 'comment',
-        sender: { _id: req.user._id, name: req.user.name, avatar: req.user.avatar },
+    for (const targetId of notifyTargets) {
+      await notifyUser({
+        recipient: targetId,
+        sender: req.user,
+        type: repliedUserId && targetId === repliedUserId.toString() ? 'reply' : 'comment',
         post: post._id,
+        comment: comment._id,
         message: repliedUserId && targetId === repliedUserId.toString()
           ? `${req.user.name} đã trả lời bình luận của bạn`
-          : `${req.user.name} đã bình luận về bài viết của bạn`,
-        createdAt: new Date()
+          : `${req.user.name} đã bình luận về bài viết của bạn`
       });
-    });
+    }
 
     res.status(201).json({ success: true, message: 'Đã gửi bình luận', data: populatedComment });
   } catch (error) {

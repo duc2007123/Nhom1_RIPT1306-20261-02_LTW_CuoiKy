@@ -1,6 +1,6 @@
 // 404 Not Found Middleware
 export const notFound = (req, res, next) => {
-  const error = new Error(`Không tìm thấy đường dẫn - ${req.originalUrl}`);
+  const error = new Error('Không tìm thấy tài nguyên bạn yêu cầu.');
   res.status(404);
   next(error);
 };

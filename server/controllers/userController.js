@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { uploadDir } from '../middleware/uploadMiddleware.js';
 import Post from '../models/Post.js';
-import { sendNotificationToUser } from '../socket/socketHandler.js';
+import { notifyUser } from '../socket/socketHandler.js';
 
 // Pre-seeded users for suggestions when offline
 const fallbackSuggestions = [
@@ -38,6 +38,7 @@ export const followUser = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Bạn không thể tự theo dõi chính mình' });
     }
 
+    let followersCount = 0;
     if (mongoose.connection.readyState === 1) {
       if (!mongoose.isValidObjectId(targetUserId)) {
         return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
@@ -53,14 +54,15 @@ export const followUser = async (req, res, next) => {
         { $addToSet: { followers: currentUserId } },
         { new: true }
       ).select('followers');
+      followersCount = updatedTarget?.followers?.length || 0;
 
       // Chỉ gửi thông báo ở lần theo dõi đầu tiên (tránh spam khi bấm lặp lại)
       if (!alreadyFollowing) {
-        sendNotificationToUser(targetUserId, {
+        await notifyUser({
+          recipient: targetUserId,
+          sender: req.user,
           type: 'follow',
-          sender: { _id: req.user._id, name: req.user.name, avatar: req.user.avatar },
-          message: `${req.user.name} đã bắt đầu theo dõi bạn`,
-          createdAt: new Date()
+          message: `${req.user.name} đã bắt đầu theo dõi bạn`
         });
       }
 
@@ -68,67 +70,125 @@ export const followUser = async (req, res, next) => {
         success: true,
         message: 'Đã theo dõi người dùng',
         isFollowing: true,
-        followersCount: updatedTarget.followers.length
+        followersCount: updatedTarget?.followers?.length || 0
       });
     }
 
-    res.status(200).json({ success: true, message: 'Đã theo dõi người dùng', isFollowing: true });
+    res.status(200).json({
+      success: true,
+      message: 'Đã theo dõi người dùng thành công',
+      isFollowing: true,
+      followersCount
+    });
   } catch (error) {
     next(error);
   }
 };
 
 // @desc    Unfollow a user
-// @route   POST /api/users/:id/unfollow
+// @route   POST /api/users/:id/unfollow or DELETE /api/users/:id/follow
 // @access  Private
 export const unfollowUser = async (req, res, next) => {
   try {
     const targetUserId = req.params.id;
     const currentUserId = req.user._id;
 
+    if (targetUserId.toString() === currentUserId.toString()) {
+      return res.status(400).json({ success: false, message: 'Bạn không thể tự hủy theo dõi chính mình' });
+    }
+    let followersCount = 0;
     if (mongoose.connection.readyState === 1) {
       if (!mongoose.isValidObjectId(targetUserId)) {
         return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
       }
+      const targetUser = await User.findById(targetUserId);
+      if (!targetUser) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
       await User.findByIdAndUpdate(currentUserId, { $pull: { following: targetUserId } });
       const updatedTarget = await User.findByIdAndUpdate(
         targetUserId,
         { $pull: { followers: currentUserId } },
         { new: true }
       ).select('followers');
-
-      return res.status(200).json({
-        success: true,
-        message: 'Đã hủy theo dõi người dùng',
-        isFollowing: false,
-        followersCount: updatedTarget ? updatedTarget.followers.length : 0
-      });
+      followersCount = updatedTarget?.followers?.length || 0;
     }
 
-    res.status(200).json({ success: true, message: 'Đã hủy theo dõi người dùng', isFollowing: false });
+    res.status(200).json({
+      success: true,
+      message: 'Đã hủy theo dõi người dùng thành công',
+      isFollowing: false,
+      followersCount
+    });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Lock / Unlock User account
-// @route   PUT /api/users/:id/lock
+// @desc    Lock / Unlock User account (toggle or explicit state)
+// @route   PUT /api/users/:id/lock, PATCH /api/users/:id/lock
 // @access  Private (Admin Only)
 export const toggleLockUser = async (req, res, next) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const user = await User.findById(req.params.id);
-      if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
-      if (user.role === 'admin') return res.status(400).json({ success: false, message: 'Không thể khóa tài khoản Admin' });
+    const targetUserId = req.params.id;
+    const currentUserId = req.user?._id;
 
-      user.isLocked = !user.isLocked;
-      await user.save();
-      return res.status(200).json({ success: true, message: user.isLocked ? `Đã khóa tài khoản` : `Đã mở khóa tài khoản`, isLocked: user.isLocked });
+    if (currentUserId && targetUserId.toString() === currentUserId.toString()) {
+      return res.status(400).json({ success: false, message: 'Bạn không thể tự khóa tài khoản của chính mình' });
     }
-    res.status(200).json({ success: true, message: 'Đã cập nhật trạng thái tài khoản', isLocked: true });
+
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findById(targetUserId);
+      if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+      if (user.role === 'admin') return res.status(400).json({ success: false, message: 'Không thể khóa tài khoản Quản trị viên (Admin)' });
+
+      if (typeof req.body.isLocked === 'boolean') {
+        user.isLocked = req.body.isLocked;
+      } else {
+        user.isLocked = !user.isLocked;
+      }
+      await user.save();
+
+      return res.status(200).json({
+        success: true,
+        message: user.isLocked ? 'Đã khóa tài khoản người dùng thành công' : 'Đã mở khóa tài khoản người dùng thành công',
+        isLocked: user.isLocked,
+        data: {
+          _id: user._id,
+          name: user.name,
+          username: user.username,
+          isLocked: user.isLocked
+        }
+      });
+    }
+
+    // Fallback mode for offline testing
+    let newLockedState = true;
+    if (typeof req.body.isLocked === 'boolean') {
+      newLockedState = req.body.isLocked;
+    }
+    res.status(200).json({
+      success: true,
+      message: newLockedState ? 'Đã khóa tài khoản người dùng thành công (Dự phòng)' : 'Đã mở khóa tài khoản người dùng thành công (Dự phòng)',
+      isLocked: newLockedState
+    });
   } catch (error) {
     next(error);
   }
+};
+
+// @desc    Explicitly Lock User account
+// @route   PUT /api/users/:id/lock
+// @access  Private (Admin Only)
+export const lockUser = async (req, res, next) => {
+  req.body.isLocked = true;
+  return toggleLockUser(req, res, next);
+};
+
+// @desc    Explicitly Unlock User account
+// @route   PUT /api/users/:id/unlock
+// @access  Private (Admin Only)
+export const unlockUser = async (req, res, next) => {
+  req.body.isLocked = false;
+  return toggleLockUser(req, res, next);
 };
 
 // @desc    Get smart follow suggestions
@@ -234,6 +294,43 @@ export const getUserProfile = async (req, res, next) => {
         isFollowing
       }
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Danh sách người theo dõi / đang theo dõi của một user
+// @route   GET /api/users/:id/followers  |  GET /api/users/:id/following
+// @access  Public (Optional Auth)
+export const getFollowList = async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({ success: true, type: req.query.type === 'following' ? 'following' : 'followers', data: [] });
+    }
+
+    const type = req.query.type === 'following' ? 'following' : 'followers';
+    const user = await User.findById(req.params.id)
+      .select(type)
+      .populate(type, 'name username avatar');
+
+    if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+
+    // isFollowing: người xem hiện đang follow từng user trong danh sách không
+    let viewerFollowing = [];
+    if (req.user) {
+      const viewer = await User.findById(req.user._id).select('following');
+      viewerFollowing = (viewer?.following || []).map((id) => id.toString());
+    }
+
+    const data = (user[type] || []).map((u) => ({
+      _id: u._id,
+      name: u.name,
+      username: u.username,
+      avatar: u.avatar,
+      isFollowing: viewerFollowing.includes(u._id.toString())
+    }));
+
+    res.status(200).json({ success: true, type, count: data.length, data });
   } catch (error) {
     next(error);
   }

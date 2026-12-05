@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Hiệu ứng chuyển luồng nội dung: fade + trượt nhẹ lên */
+@keyframes fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-feed-in {
+  animation: fade-slide-in 0.4s ease-out both;
+}
+
 /* Leaflet Map Styles */
 .leaflet-container {
   width: 100%;

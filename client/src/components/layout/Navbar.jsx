@@ -1,37 +1,66 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
-import { Compass, PlusCircle, MapPin, Bell, User as UserIcon, LogOut, Search, Shield } from 'lucide-react';
+import axios from 'axios';
+import { Compass, PlusCircle, MapPin, User as UserIcon, LogOut, Search, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { socket } from '../../socket/socketClient';
+import NotificationBell from '../notifications/NotificationBell';
 
-export const Navbar = ({ onSearchChange }) => {
+export const Navbar = ({ searchTerm, onSearchChange, onSearchSubmit }) => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchBoxRef = useRef(null);
 
-  // Socket listener for real-time notifications
+  // Debounce gợi ý điểm đến khi gõ
   useEffect(() => {
-    const handleNewNotification = (data) => {
-      setUnreadCount((prev) => prev + 1);
-    };
-
-    socket.on('new_notification', handleNewNotification);
+    const q = (searchTerm || '').trim();
+    if (!q) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timerId = setTimeout(async () => {
+      try {
+        const res = await axios.get(`/api/posts/locations/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        setSuggestions(res.data.data || []);
+      } catch (err) {
+        if (!axios.isCancel(err)) console.warn('[Suggest Error]', err);
+      }
+    }, 250);
     return () => {
-      socket.off('new_notification', handleNewNotification);
+      clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [searchTerm]);
+
+  // Đóng dropdown khi click ra ngoài hoặc nhấn Esc
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setShowSuggestions(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  const handleSelectSuggestion = (name) => {
+    setShowSuggestions(false);
+    onSearchChange?.('');
+    navigate(`/?location=${encodeURIComponent(name)}`);
+  };
 
   const handleLogout = () => {
     logout();
     navigate('/login');
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (onSearchChange) {
-      onSearchChange(searchTerm);
-    }
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -59,19 +88,48 @@ export const Navbar = ({ onSearchChange }) => {
           </div>
         </Link>
 
-        {/* Global Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-md relative">
+        {/* Global Search Bar với gợi ý điểm đến */}
+        <form
+          ref={searchBoxRef}
+          onSubmit={(e) => { e.preventDefault(); setShowSuggestions(false); onSearchSubmit?.(); }}
+          className="hidden md:flex flex-1 max-w-md relative"
+        >
           <input
             type="text"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              if (onSearchChange) onSearchChange(e.target.value);
-            }}
+            value={searchTerm || ''}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            onFocus={() => setShowSuggestions(true)}
             placeholder="Tìm địa điểm, tiêu đề hoặc #hashtag..."
             className="w-full pl-10 pr-4 py-2 bg-slate-100 border border-transparent rounded-full text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden transition-all"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+
+          {/* Dropdown gợi ý điểm đến */}
+          {showSuggestions && (searchTerm || '').trim() && suggestions.length > 0 && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden z-50">
+              <p className="px-4 pt-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Điểm đến gợi ý
+              </p>
+              {suggestions.map((s) => (
+                <button
+                  key={s.name}
+                  type="button"
+                  onClick={() => handleSelectSuggestion(s.name)}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-emerald-50 transition-colors"
+                >
+                  <span className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <MapPin className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-slate-800 truncate">{s.name}</span>
+                    <span className="block text-xs text-slate-400">
+                      {s.postCount > 0 ? `${s.postCount} bài viết` : 'Điểm đến mới'}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </form>
 
         {/* Navigation Items */}
@@ -103,15 +161,8 @@ export const Navbar = ({ onSearchChange }) => {
           {/* User actions */}
           {isAuthenticated ? (
             <div className="flex items-center gap-3 pl-2 border-l border-slate-200">
-              {/* Notification icon */}
-              <div className="relative cursor-pointer p-2 rounded-full hover:bg-slate-100 text-slate-600 transition-colors">
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </div>
+              {/* Notification bell with 30s polling + realtime */}
+              {isAuthenticated && <NotificationBell />}
 
               {/* Profile avatar link */}
               <Link
