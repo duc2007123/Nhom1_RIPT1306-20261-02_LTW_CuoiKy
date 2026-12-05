@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// VITE_API_URL chấp nhận cả có/không đuôi /api — chuẩn hóa thành base có /api
+const API_BASE = ((import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api\/?$/, '')) + '/api';
 
 const getAuthHeaders = (thunkAPI) => {
   const token =
