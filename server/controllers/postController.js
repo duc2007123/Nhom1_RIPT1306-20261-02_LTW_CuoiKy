@@ -108,6 +108,7 @@ const cityCoordinatesMap = {
   'hà nam': { lat: 20.5834, lng: 105.9227 },
   'nam định': { lat: 20.4207, lng: 105.8570 },
   'ninh bình': { lat: 20.2506, lng: 105.9745 },
+  'mù cang chải': { lat: 21.1444, lng: 104.1636 },
   'thanh hóa': { lat: 19.8067, lng: 105.7766 },
   'nghệ an': { lat: 18.6796, lng: 105.6813 },
   'vinh': { lat: 18.6796, lng: 105.6813 },
