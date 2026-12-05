@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, MapPin, DollarSign, Calendar, Lock, Globe, Trash2, Edit3, Share2 } from 'lucide-react';
+import { Heart, MessageCircle, MapPin, DollarSign, Calendar, Lock, Globe, Trash2, Edit3, Share2, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import CommentSection from '../comments/CommentSection';
@@ -8,6 +9,7 @@ import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const PostCard = ({ post, onPostDeleted }) => {
   const { user, token, isAuthenticated } = useAuth();
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // Optimistic State for Like
   const [isLiked, setIsLiked] = useState(post.isLiked || false);
@@ -152,12 +154,41 @@ export const PostCard = ({ post, onPostDeleted }) => {
 
       {/* Main Image Banner / Carousel */}
       {post.images && post.images.length > 0 && (
-        <div className="relative bg-slate-900 aspect-video sm:aspect-[16/10] overflow-hidden">
+        <div className="relative bg-slate-900 aspect-video sm:aspect-[16/10] overflow-hidden group/carousel">
           <img
             src={resolveImageUrl(post.images[activeImageIndex])}
             alt={post.title}
-            className="w-full h-full object-cover"
+            onClick={() => setLightboxOpen(true)}
+            className="w-full h-full object-cover cursor-zoom-in"
           />
+
+          {/* Mũi tên trái / phải */}
+          {post.images.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Ảnh trước"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex((i) => (i - 1 + post.images.length) % post.images.length);
+                }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 group-hover/carousel:opacity-100 hover:bg-black/70 transition-all"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Ảnh sau"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveImageIndex((i) => (i + 1) % post.images.length);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-black/45 text-white opacity-0 group-hover/carousel:opacity-100 hover:bg-black/70 transition-all"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
 
           {/* Dots Indicator for multiple images */}
           {post.images.length > 1 && (
@@ -165,7 +196,10 @@ export const PostCard = ({ post, onPostDeleted }) => {
               {post.images.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setActiveImageIndex(idx)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveImageIndex(idx);
+                  }}
                   className={`w-2 h-2 rounded-full transition-all ${
                     activeImageIndex === idx ? 'bg-white w-4' : 'bg-white/50 hover:bg-white/80'
                   }`}
@@ -275,6 +309,99 @@ export const PostCard = ({ post, onPostDeleted }) => {
           onCommentAdded={() => setCommentsCount((c) => c + 1)}
           onCommentDeleted={(count) => setCommentsCount((c) => Math.max(0, c - count))}
         />
+      )}
+
+      {/* Lightbox kiểu gallery: ảnh lớn giữa màn hình, caption + thumbnails bên dưới */}
+      {lightboxOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[999] bg-slate-950/70 flex flex-col items-center justify-center p-4 sm:p-6"
+          onClick={() => setLightboxOpen(false)}
+        >
+          {/* Khung ảnh + caption */}
+          <div
+            className="relative w-full max-w-5xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Ảnh chính */}
+            <div className="relative bg-black flex items-center justify-center overflow-hidden">
+              <img
+                src={resolveImageUrl(post.images[activeImageIndex])}
+                alt={post.title}
+                className="w-full max-h-[72vh] object-contain"
+              />
+
+              {/* Nút X góc phải trên ảnh */}
+              <button
+                type="button"
+                aria-label="Đóng"
+                onClick={() => setLightboxOpen(false)}
+                className="absolute top-2.5 right-2.5 w-9 h-9 flex items-center justify-center rounded bg-black/50 text-white hover:bg-black/80 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              {/* Mũi tên lớn đè hai mép ảnh */}
+              {post.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Ảnh trước"
+                    onClick={() => setActiveImageIndex((i) => (i - 1 + post.images.length) % post.images.length)}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 h-24 w-12 flex items-center justify-center text-white/85 hover:text-white bg-gradient-to-r from-black/40 to-transparent transition-all"
+                  >
+                    <ChevronLeft className="w-10 h-10" strokeWidth={2.5} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Ảnh sau"
+                    onClick={() => setActiveImageIndex((i) => (i + 1) % post.images.length)}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 h-24 w-12 flex items-center justify-center text-white/85 hover:text-white bg-gradient-to-l from-black/40 to-transparent transition-all"
+                  >
+                    <ChevronRight className="w-10 h-10" strokeWidth={2.5} />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Thanh caption dưới ảnh */}
+            <div className="flex items-center justify-between gap-4 bg-slate-900 px-4 py-2.5 text-xs sm:text-sm">
+              <span className="text-slate-300 font-semibold truncate">
+                @{post.author?.username || 'traveler'}
+              </span>
+              <span className="text-slate-400 truncate text-right">
+                {post.location}
+              </span>
+            </div>
+          </div>
+
+          {/* Dãy thumbnails */}
+          {post.images.length > 1 && (
+            <div
+              className="mt-4 flex items-center gap-2 overflow-x-auto max-w-full px-4 py-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {post.images.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`flex-shrink-0 w-16 h-11 rounded overflow-hidden border-2 transition-all ${
+                    activeImageIndex === idx
+                      ? 'border-emerald-500 opacity-100'
+                      : 'border-transparent opacity-50 hover:opacity-90'
+                  }`}
+                >
+                  <img
+                    src={resolveImageUrl(img)}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>,
+        document.body
       )}
     </article>
   );
