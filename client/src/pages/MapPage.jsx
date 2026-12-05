@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, TrendingUp, DollarSign, Compass } from 'lucide-react';
 import axios from 'axios';
+import { useAuth } from '../context/AuthContext';
 import LeafletMap from '../components/map/LeafletMap';
 
 export const MapPage = () => {
+  const { token } = useAuth();
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -12,8 +14,9 @@ export const MapPage = () => {
     const fetchTopLocations = async () => {
       try {
         setLoading(true);
-        // Call MongoDB Aggregation Pipeline endpoint
-        const res = await axios.get('/api/stats/top-locations?limit=12');
+        // Gửi token để thống kê tính theo quyền xem (khách chỉ thấy bài public)
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await axios.get('/api/stats/top-locations?limit=12', { headers });
         setLocations(res.data.data || []);
       } catch (err) {
         console.error('[Map Stats Error]:', err);
@@ -23,7 +26,7 @@ export const MapPage = () => {
     };
 
     fetchTopLocations();
-  }, []);
+  }, [token]);
 
   return (
     <div className="space-y-6">

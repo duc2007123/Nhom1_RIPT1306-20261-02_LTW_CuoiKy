@@ -27,14 +27,25 @@ export const getTopLocations = async (req, res, next) => {
     }
 
     // MongoDB Aggregation Pipeline: Thống kê top địa điểm du lịch được nhắc đến nhiều nhất
+    // Chỉ thống kê những bài viết người dùng hiện tại được phép xem (tôn trọng visibility)
+    const matchStage = {
+      location: { $exists: true, $ne: null, $type: 'string' },
+      $expr: { $gt: [{ $strLenCP: { $trim: { input: '$location' } } }, 0] }
+    };
+    if (req.user) {
+      const followingIds = req.user.following || [];
+      matchStage.$or = [
+        { visibility: 'public' },
+        { author: req.user._id },
+        { visibility: 'followers', author: { $in: followingIds } }
+      ];
+    } else {
+      matchStage.visibility = 'public';
+    }
+
     const stats = await Post.aggregate([
-      // Bước 1: Lọc bài viết có trường location hợp lệ (tồn tại, là chuỗi và không rỗng)
-      {
-        $match: {
-          location: { $exists: true, $ne: null, $type: 'string' },
-          $expr: { $gt: [{ $strLenCP: { $trim: { input: '$location' } } }, 0] }
-        }
-      },
+      // Bước 1: Lọc bài viết có trường location hợp lệ + đúng phạm vi nhìn thấy
+      { $match: matchStage },
       // Bước 2: Nhóm theo tên địa điểm (chuẩn hóa chữ thường & cắt khoảng trắng thừa để tránh trùng lặp)
       {
         $group: {
