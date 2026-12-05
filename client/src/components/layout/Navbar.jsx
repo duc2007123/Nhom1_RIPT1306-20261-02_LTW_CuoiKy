@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Compass, PlusCircle, MapPin, User as UserIcon, LogOut, Search, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import NotificationBell from '../notifications/NotificationBell';
 
 export const Navbar = ({ searchTerm, onSearchChange, onSearchSubmit }) => {
@@ -171,7 +172,7 @@ export const Navbar = ({ searchTerm, onSearchChange, onSearchSubmit }) => {
                 title="Trang cá nhân"
               >
                 <img
-                  src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+                  src={resolveImageUrl(user.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                   alt={user.name}
                   className="w-8 h-8 rounded-full object-cover ring-2 ring-emerald-500/30"
                 />

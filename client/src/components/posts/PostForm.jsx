@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Upload, X, MapPin, DollarSign, Calendar, Eye, AlertCircle, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const PostForm = ({ postToEdit = null, isEdit = false }) => {
   const navigate = useNavigate();
@@ -358,7 +359,7 @@ export const PostForm = ({ postToEdit = null, isEdit = false }) => {
             {/* Existing images */}
             {existingImages.map((imgUrl, idx) => (
               <div key={`existing-${idx}`} className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 group">
-                <img src={imgUrl} alt="Existing" className="w-full h-full object-cover" />
+                <img src={resolveImageUrl(imgUrl)} alt="Existing" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() => handleRemoveExistingImage(idx)}

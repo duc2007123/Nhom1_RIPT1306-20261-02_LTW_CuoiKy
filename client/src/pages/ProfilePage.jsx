@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { UserCheck, UserPlus, MapPin, Calendar, Grid, Map as MapIcon, Lock, Pencil } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import { resolveImageUrl } from '../utils/imageUrl';
 import PostCard from '../components/posts/PostCard';
 import LeafletMap from '../components/map/LeafletMap';
 import EditProfileModal from '../components/profile/EditProfileModal';
@@ -111,7 +112,7 @@ export const ProfilePage = () => {
       <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
           <img
-            src={profile.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+            src={resolveImageUrl(profile.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
             alt={profile.name}
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover ring-4 ring-emerald-500/20 shadow-md"
           />

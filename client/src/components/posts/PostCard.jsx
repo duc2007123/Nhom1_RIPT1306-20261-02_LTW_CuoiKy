@@ -4,6 +4,7 @@ import { Heart, MessageCircle, MapPin, DollarSign, Calendar, Lock, Globe, Trash2
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import CommentSection from '../comments/CommentSection';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export const PostCard = ({ post, onPostDeleted }) => {
   const { user, token, isAuthenticated } = useAuth();
@@ -95,7 +96,7 @@ export const PostCard = ({ post, onPostDeleted }) => {
       <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
         <Link to={`/profile/${post.author?._id}`} className="flex items-center gap-3 group">
           <img
-            src={post.author?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+            src={resolveImageUrl(post.author?.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
             alt={post.author?.name}
             className="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-500/20 group-hover:ring-emerald-500 transition-all"
           />
@@ -153,7 +154,7 @@ export const PostCard = ({ post, onPostDeleted }) => {
       {post.images && post.images.length > 0 && (
         <div className="relative bg-slate-900 aspect-video sm:aspect-[16/10] overflow-hidden">
           <img
-            src={post.images[activeImageIndex]}
+            src={resolveImageUrl(post.images[activeImageIndex])}
             alt={post.title}
             className="w-full h-full object-cover"
           />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Send, CornerDownRight, Reply, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80';
 const MAX_LENGTH = 1000;
@@ -259,7 +260,7 @@ export const CommentSection = ({ postId, postAuthorId, onCommentAdded, onComment
       {isAuthenticated ? (
         <form onSubmit={handleTopLevelSubmit} className="flex gap-2">
           <img
-            src={user?.avatar || DEFAULT_AVATAR}
+            src={resolveImageUrl(user?.avatar) || DEFAULT_AVATAR}
             alt={user?.name}
             className="w-8 h-8 rounded-full object-cover flex-shrink-0"
           />
@@ -304,7 +305,7 @@ export const CommentSection = ({ postId, postAuthorId, onCommentAdded, onComment
               {/* Cấp 0: Bình luận gốc */}
               <div className="flex gap-2.5 items-start">
                 <img
-                  src={comment.author?.avatar || DEFAULT_AVATAR}
+                  src={resolveImageUrl(comment.author?.avatar) || DEFAULT_AVATAR}
                   alt={comment.author?.name}
                   className="w-7 h-7 rounded-full object-cover flex-shrink-0"
                 />
@@ -319,7 +320,7 @@ export const CommentSection = ({ postId, postAuthorId, onCommentAdded, onComment
                   {comment.replies.map((reply) => (
                     <div key={reply._id} className="flex gap-2 items-start">
                       <img
-                        src={reply.author?.avatar || DEFAULT_AVATAR}
+                        src={resolveImageUrl(reply.author?.avatar) || DEFAULT_AVATAR}
                         alt={reply.author?.name}
                         className="w-6 h-6 rounded-full object-cover flex-shrink-0"
                       />

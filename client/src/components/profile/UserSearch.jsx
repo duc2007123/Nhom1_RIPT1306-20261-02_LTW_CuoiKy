@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Users } from 'lucide-react';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useFetch } from '../../hooks/useFetch';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80';
 
@@ -66,7 +67,7 @@ export const UserSearch = () => {
                 }}
                 className="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50"
               >
-                <img src={u.avatar || DEFAULT_AVATAR} alt={u.name} className="w-8 h-8 rounded-full object-cover" />
+                <img src={resolveImageUrl(u.avatar) || DEFAULT_AVATAR} alt={u.name} className="w-8 h-8 rounded-full object-cover" />
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-800 truncate">{u.name}</p>
                   <p className="text-[11px] text-slate-400 truncate">@{u.username}</p>

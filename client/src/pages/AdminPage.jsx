@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Shield, Lock, Unlock, Users, TrendingUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 export const AdminPage = () => {
   const { token } = useAuth();
@@ -141,7 +142,7 @@ export const AdminPage = () => {
                 >
                   <div className="flex items-center gap-3">
                     <img
-                      src={u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+                      src={resolveImageUrl(u.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                       alt={u.name}
                       className="w-10 h-10 rounded-full object-cover"
                     />

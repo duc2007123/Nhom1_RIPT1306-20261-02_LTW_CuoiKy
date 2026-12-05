@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { X, Camera, AlertCircle, Save } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80';
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -144,7 +145,7 @@ export const EditProfileModal = ({ open, onClose, onSaved }) => {
           <div className="flex items-center gap-4">
             <div className="relative">
               <img
-                src={preview || user.avatar || DEFAULT_AVATAR}
+                src={preview || resolveImageUrl(user.avatar) || DEFAULT_AVATAR}
                 alt={user.name}
                 className="w-20 h-20 rounded-full object-cover ring-4 ring-emerald-500/20"
               />

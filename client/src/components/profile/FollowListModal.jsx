@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { X, Users, UserCheck } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 // Popup danh sách Người theo dõi / Đang theo dõi
 // Đóng khi bấm X, bấm ra ngoài khung hoặc nhấn Esc
@@ -84,7 +85,7 @@ export const FollowListModal = ({ userId, type, onClose }) => {
                 className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors"
               >
                 <img
-                  src={u.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+                  src={resolveImageUrl(u.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                   alt={u.name}
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100"
                 />

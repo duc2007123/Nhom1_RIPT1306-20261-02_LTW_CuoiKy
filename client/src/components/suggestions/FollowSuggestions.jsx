@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { resolveImageUrl } from '../../utils/imageUrl';
+
 import { Link } from 'react-router-dom';
 import { UserPlus, Check, Sparkles, MapPin } from 'lucide-react';
 import axios from 'axios';
@@ -68,7 +70,7 @@ export const FollowSuggestions = () => {
             <div key={item._id} className="flex items-center justify-between gap-3">
               <Link to={`/profile/${item._id}`} className="flex items-center gap-2.5 min-w-0 group">
                 <img
-                  src={item.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+                  src={resolveImageUrl(item.avatar) || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
                   alt={item.name}
                   className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 group-hover:ring-emerald-500 transition-all flex-shrink-0"
                 />
