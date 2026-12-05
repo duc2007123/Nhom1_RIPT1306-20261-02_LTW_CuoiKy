@@ -73,3 +73,18 @@ Sau khi chạy lệnh `npm run seed`, hệ thống đã có sẵn các tài kho�
 7. **Bình luận và trả lời lồng nhau 1 cấp:** Hỗ trợ thảo luận đa chiều ngay dưới bài viết.
 8. **Thuật toán gợi ý người nên theo dõi:** Tự động đề xuất người dùng dựa trên các địa điểm du lịch cùng từng ghé thăm hoặc số lượng bạn chung.
 9. **Tương tác Real-time với Socket.IO:** Nhận thông báo tức thì khi có người thích, bình luận hoặc theo dõi.
+10. **Feed xếp hạng kiểu Facebook:** Bài viết được xếp theo điểm tương tác `(like×3 + comment×2 + 1) / (số giờ cũ + 2)^1.2` bằng Aggregation Pipeline — bài nhiều tương tác nổi lên, tự trượt dần theo thời gian.
+11. **Gợi ý tìm kiếm điểm đến:** Autocomplete theo prefix (hỗ trợ gõ không dấu), gộp cả điểm đến đã có bài và ~60 thành phố có sẵn tọa độ — chọn gợi ý là bản đồ ghim đúng vị trí.
+12. **Báo cáo bài viết & Admin Dashboard:** User báo cáo bài vi phạm (chống trùng lặp), admin duyệt theo ngữ cảnh hiển thị thật của bài viết, xóa bài vi phạm / bỏ qua, khóa & mở khóa tài khoản (người bị khóa không đăng nhập được).
+13. **Popup danh sách Followers / Following:** Xem danh sách ngay trên trang cá nhân, đánh dấu người đang theo dõi.
+14. **Lightbox xem ảnh kiểu gallery:** Bấm vào ảnh phóng to toàn màn hình, chuyển ảnh bằng mũi tên, xem qua thumbnails, đóng bằng Esc / nút X / bấm ngoài.
+15. **Mũi tên chuyển ảnh trên carousel:** Xuất hiện khi hover, vòng lặp ảnh liên tục.
+
+---
+
+## 5. TRIỂN KHAI ONLINE
+
+* **Client (Vercel):** https://my-social-media-website.vercel.app
+* **Server API (Render):** https://my-social-media-website.onrender.com
+* **Database:** MongoDB Atlas (M0 Free)
+* Lưu ý: Server Render dùng Free tier, sau ~15 phút không có truy cập sẽ chuyển sang chế độ ngủ — lần truy cập đầu tiên chậm khoảng 1 phút, thử lại lần nữa là bình thường.
