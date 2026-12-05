@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Compass, Users, RefreshCw } from 'lucide-react';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
+import { Compass, Users, RefreshCw, X, Search } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import PostCard from '../components/posts/PostCard';
@@ -7,6 +8,7 @@ import FollowSuggestions from '../components/suggestions/FollowSuggestions';
 
 export const FeedPage = () => {
   const { token, isAuthenticated } = useAuth();
+  const { searchTerm, clearSearch } = useOutletContext();
 
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
@@ -14,8 +16,12 @@ export const FeedPage = () => {
   const [loading, setLoading] = useState(false);
   const [feedType, setFeedType] = useState('explore'); // 'explore' or 'following'
 
-  // Filter states
-  const [selectedLocation, setSelectedLocation] = useState('');
+  // Filter states — location đọc từ URL (?location=...) để bấm link từ PostCard hoạt động
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedLocation = searchParams.get('location') || '';
+  const setSelectedLocation = (loc) => {
+    setSearchParams(loc ? { location: loc } : {}, { replace: true });
+  };
 
   // Ref for the sentinel element observed by IntersectionObserver (Requirement Topic 5)
   const observerTargetRef = useRef(null);
@@ -37,6 +43,7 @@ export const FeedPage = () => {
         feedType: isAuthenticated ? feedType : 'explore'
       };
       if (selectedLocation) params.location = selectedLocation;
+      if (searchTerm) params.search = searchTerm;
 
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const res = await axios.get('/api/posts', { params, headers, signal: controller.signal });
@@ -53,7 +60,7 @@ export const FeedPage = () => {
         setLoading(false);
       }
     }
-  }, [feedType, selectedLocation, token, isAuthenticated]);
+  }, [feedType, selectedLocation, searchTerm, token, isAuthenticated]);
 
   // Initial load or when filters change
   useEffect(() => {
@@ -65,7 +72,7 @@ export const FeedPage = () => {
       isCancelled = true;
       activeRequestRef.current?.abort();
     };
-  }, [feedType, selectedLocation, fetchPosts]);
+  }, [feedType, selectedLocation, searchTerm, fetchPosts]);
 
   // Setup IntersectionObserver for Infinite Scroll (Requirement Topic 5)
   useEffect(() => {
@@ -173,25 +180,55 @@ export const FeedPage = () => {
           })}
         </div>
 
-        {/* Posts List */}
+        {/* Active Search Banner */}
+        {searchTerm && (
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+            <p className="text-sm font-semibold flex items-center gap-2 min-w-0">
+              <Search className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">
+                Kết quả cho: "<span className="font-bold">{searchTerm}</span>"
+              </span>
+            </p>
+            <button
+              onClick={clearSearch}
+              className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition-colors"
+              title="Xóa tìm kiếm"
+            >
+              <X className="w-3.5 h-3.5" />
+              Xóa
+            </button>
+          </div>
+        )}
+
+        {/* Posts List — key đổi theo filter để phát lại hiệu ứng chuyển luồng */}
         {posts.length === 0 && !loading ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+          <div
+            key={`empty-${feedType}-${searchTerm}-${selectedLocation}`}
+            className="animate-feed-in bg-white rounded-2xl p-12 text-center border border-slate-200"
+          >
             <Compass className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <h3 className="text-base font-bold text-slate-800">Chưa có bài viết nào</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              {feedType === 'following'
-                ? 'Những người bạn theo dõi chưa đăng bài mới nào. Hãy theo dõi thêm những người bạn mới!'
-                : 'Hãy là người đầu tiên chia sẻ hành trình du lịch tuyệt vời của bạn.'}
+              {searchTerm
+                ? `Không tìm thấy bài viết nào khớp với "${searchTerm}". Thử từ khóa khác xem sao!`
+                : feedType === 'following'
+                  ? 'Những người bạn theo dõi chưa đăng bài mới nào. Hãy theo dõi thêm những người bạn mới!'
+                  : 'Hãy là người đầu tiên chia sẻ hành trình du lịch tuyệt vời của bạn.'}
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
-            {posts.map((post) => (
-              <PostCard
+          <div key={`${feedType}-${searchTerm}-${selectedLocation}`} className="space-y-6">
+            {posts.map((post, index) => (
+              <div
                 key={post._id}
-                post={post}
-                onPostDeleted={handlePostDeleted}
-              />
+                className="animate-feed-in"
+                style={{ animationDelay: `${Math.min(index * 60, 400)}ms` }}
+              >
+                <PostCard
+                  post={post}
+                  onPostDeleted={handlePostDeleted}
+                />
+              </div>
             ))}
           </div>
         )}

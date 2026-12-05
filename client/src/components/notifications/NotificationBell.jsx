@@ -5,7 +5,9 @@ import {
   pollUnreadCount,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  addRealtimeNotification,
 } from '../../store/slices/notificationSlice';
+import socket from '../../socket/socketClient';
 
 const POLL_INTERVAL_MS = 30000;
 
@@ -24,6 +26,18 @@ const NotificationBell = () => {
 
     return () => {
       clearInterval(intervalId);
+    };
+  }, [dispatch]);
+
+  // Real-time: nhận thông báo tức thì qua Socket.IO (polling 30s chỉ là dự phòng)
+  useEffect(() => {
+    const handleNewNotification = (payload) => {
+      if (payload) dispatch(addRealtimeNotification(payload));
+    };
+
+    socket.on('new_notification', handleNewNotification);
+    return () => {
+      socket.off('new_notification', handleNewNotification);
     };
   }, [dispatch]);
 

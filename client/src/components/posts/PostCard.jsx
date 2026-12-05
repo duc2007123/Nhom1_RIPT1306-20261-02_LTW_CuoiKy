@@ -187,10 +187,14 @@ export const PostCard = ({ post, onPostDeleted }) => {
 
         {/* Travel Highlights Bar (Location, Date, Cost) */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">
+          <Link
+            to={`/?location=${encodeURIComponent(post.location || '')}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100 hover:text-emerald-800 transition-colors"
+            title={`Xem tất cả bài viết tại ${post.location}`}
+          >
             <MapPin className="w-3.5 h-3.5" />
             {post.location}
-          </span>
+          </Link>
 
           {formattedDate && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">

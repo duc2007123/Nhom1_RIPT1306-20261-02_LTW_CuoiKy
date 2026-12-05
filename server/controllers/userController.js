@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { uploadDir } from '../middleware/uploadMiddleware.js';
 import Post from '../models/Post.js';
-import { sendNotificationToUser } from '../socket/socketHandler.js';
+import { notifyUser } from '../socket/socketHandler.js';
 
 // Pre-seeded users for suggestions when offline
 const fallbackSuggestions = [
@@ -58,11 +58,11 @@ export const followUser = async (req, res, next) => {
 
       // Chỉ gửi thông báo ở lần theo dõi đầu tiên (tránh spam khi bấm lặp lại)
       if (!alreadyFollowing) {
-        sendNotificationToUser(targetUserId, {
+        await notifyUser({
+          recipient: targetUserId,
+          sender: req.user,
           type: 'follow',
-          sender: { _id: req.user._id, name: req.user.name, avatar: req.user.avatar },
-          message: `${req.user.name} đã bắt đầu theo dõi bạn`,
-          createdAt: new Date()
+          message: `${req.user.name} đã bắt đầu theo dõi bạn`
         });
       }
 
@@ -96,6 +96,7 @@ export const unfollowUser = async (req, res, next) => {
     if (targetUserId.toString() === currentUserId.toString()) {
       return res.status(400).json({ success: false, message: 'Bạn không thể tự hủy theo dõi chính mình' });
     }
+    let followersCount = 0;
     if (mongoose.connection.readyState === 1) {
       if (!mongoose.isValidObjectId(targetUserId)) {
         return res.status(400).json({ success: false, message: 'ID người dùng không hợp lệ' });
@@ -293,6 +294,43 @@ export const getUserProfile = async (req, res, next) => {
         isFollowing
       }
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Danh sách người theo dõi / đang theo dõi của một user
+// @route   GET /api/users/:id/followers  |  GET /api/users/:id/following
+// @access  Public (Optional Auth)
+export const getFollowList = async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({ success: true, type: req.query.type === 'following' ? 'following' : 'followers', data: [] });
+    }
+
+    const type = req.query.type === 'following' ? 'following' : 'followers';
+    const user = await User.findById(req.params.id)
+      .select(type)
+      .populate(type, 'name username avatar');
+
+    if (!user) return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng' });
+
+    // isFollowing: người xem hiện đang follow từng user trong danh sách không
+    let viewerFollowing = [];
+    if (req.user) {
+      const viewer = await User.findById(req.user._id).select('following');
+      viewerFollowing = (viewer?.following || []).map((id) => id.toString());
+    }
+
+    const data = (user[type] || []).map((u) => ({
+      _id: u._id,
+      name: u.name,
+      username: u.username,
+      avatar: u.avatar,
+      isFollowing: viewerFollowing.includes(u._id.toString())
+    }));
+
+    res.status(200).json({ success: true, type, count: data.length, data });
   } catch (error) {
     next(error);
   }

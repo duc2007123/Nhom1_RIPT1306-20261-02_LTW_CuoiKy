@@ -7,6 +7,7 @@ import {
   unlockUser,
   getSuggestedUsers,
   getUserProfile,
+  getFollowList,
   updateProfile,
   searchUsers
 } from '../controllers/userController.js';
@@ -26,6 +27,10 @@ router.put('/profile', protect, uploadAvatar, updateProfile);
 
 // User profile
 router.get('/:id/profile', optionalAuth, getUserProfile);
+
+// Danh sách người theo dõi / đang theo dõi
+router.get('/:id/followers', optionalAuth, (req, res, next) => { req.query.type = 'followers'; getFollowList(req, res, next); });
+router.get('/:id/following', optionalAuth, (req, res, next) => { req.query.type = 'following'; getFollowList(req, res, next); });
 
 // Follow / Unfollow APIs
 router.post('/:id/follow', protect, followUser);

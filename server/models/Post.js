@@ -51,6 +51,11 @@ const postSchema = new mongoose.Schema(
       enum: ['public', 'followers'],
       default: 'public'
     },
+    // Salt ngẫu nhiên cố định dùng để xáo trộn thứ tự feed khi nhiều bài bằng điểm ranking
+    rankSalt: {
+      type: Number,
+      default: () => Math.floor(Math.random() * 100000)
+    },
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { MapPin, TrendingUp, DollarSign, Award, Compass } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MapPin, TrendingUp, DollarSign, Compass } from 'lucide-react';
 import axios from 'axios';
 import LeafletMap from '../components/map/LeafletMap';
 
@@ -37,7 +38,7 @@ export const MapPage = () => {
             Khám phá Tọa độ Check-in Du lịch
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Dữ liệu tổng hợp từ các bài viết nhật ký chuyến đi trên toàn hệ thống (MongoDB Aggregation Pipeline)
+            Dữ liệu tổng hợp từ các bài viết nhật ký trên TravelGram.
           </p>
         </div>
       </div>
@@ -59,9 +60,11 @@ export const MapPage = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {locations.map((loc, idx) => (
-              <div
+              <Link
                 key={idx}
-                className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs hover:border-emerald-500 hover:shadow-xs transition-all"
+                to={`/?location=${encodeURIComponent(loc.location || '')}`}
+                title={`Xem ${loc.postCount} bài viết tại ${loc.location}`}
+                className="block bg-white p-4 rounded-xl border border-slate-200 shadow-2xs hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 transition-all"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center">
@@ -79,7 +82,7 @@ export const MapPage = () => {
                     TB: ~{new Intl.NumberFormat('vi-VN').format(loc.avgCost)} đ
                   </p>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         )}

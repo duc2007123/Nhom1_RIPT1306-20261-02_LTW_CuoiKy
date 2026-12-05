@@ -1,5 +1,8 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+import mongoose from 'mongoose';
+import Notification from '../models/Notification.js';
 
 let ioInstance = null;
 const onlineUsers = new Map(); // userId -> socketId
@@ -66,9 +69,54 @@ export const initSocket = (server, clientUrl) => {
 };
 
 // Helper function to send notification to a specific user
+// Payload is normalized with _id + isRead so the client can dedupe and count unread.
 export const sendNotificationToUser = (targetUserId, notificationData) => {
   if (!ioInstance) return;
-  ioInstance.to(`user_${targetUserId}`).emit('new_notification', notificationData);
+  ioInstance.to(`user_${targetUserId}`).emit('new_notification', {
+    ...notificationData,
+    _id: notificationData?._id || crypto.randomUUID(),
+    isRead: notificationData?.isRead ?? false
+  });
+};
+
+// Lưu thông báo vào DB (nếu MongoDB đang chạy) rồi đẩy real-time qua socket.
+// Nhờ vậy chuông thông báo + unread-count phản ánh đúng cả khi người nhận offline.
+export const notifyUser = async ({ recipient, sender, type, post = null, comment = null, message }) => {
+  if (!recipient) return;
+  const recipientId = recipient._id?.toString() || recipient.toString();
+  const senderId = sender?._id || sender;
+
+  const payload = {
+    type,
+    sender: { _id: senderId, name: sender?.name, avatar: sender?.avatar },
+    post: post?._id || post || null,
+    comment: comment?._id || comment || null,
+    message,
+    createdAt: new Date()
+  };
+
+  if (mongoose.connection.readyState === 1 && mongoose.isValidObjectId(recipientId)) {
+    try {
+      const doc = await Notification.create({
+        recipient: recipientId,
+        sender: senderId,
+        type,
+        post: post?._id || post || null,
+        comment: comment?._id || comment || null,
+        message
+      });
+      payload._id = doc._id;
+      payload.createdAt = doc.createdAt;
+    } catch {
+      // Không lưu được DB thì vẫn đẩy socket để không mất thông báo tức thời
+      payload._id = crypto.randomUUID();
+    }
+  } else {
+    payload._id = crypto.randomUUID();
+  }
+
+  sendNotificationToUser(recipientId, payload);
+  return payload;
 };
 
 // Helper function to broadcast new post

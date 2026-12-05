@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, X, MapPin, DollarSign, Calendar, Eye, AlertCircle, CheckCircle2 } from 'lucide-react';
 import axios from 'axios';
@@ -27,6 +27,48 @@ export const PostForm = ({ postToEdit = null, isEdit = false }) => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Gợi ý địa điểm khi gõ (đồng bộ tên với bản đồ: chọn gợi ý = tọa độ đúng)
+  const [locSuggestions, setLocSuggestions] = useState([]);
+  const [showLocSuggestions, setShowLocSuggestions] = useState(false);
+  const locationBoxRef = useRef(null);
+
+  useEffect(() => {
+    const q = formData.location.trim();
+    if (!q) {
+      setLocSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timerId = setTimeout(async () => {
+      try {
+        const res = await axios.get(`/api/posts/locations/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        setLocSuggestions(res.data.data || []);
+      } catch (err) {
+        if (err.name !== 'AbortError' && err.code !== 'ERR_CANCELED') console.warn('[Loc Suggest Error]', err);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [formData.location]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (locationBoxRef.current && !locationBoxRef.current.contains(e.target)) {
+        setShowLocSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const handleSelectLocation = (name) => {
+    setFormData((prev) => ({ ...prev, location: name }));
+    setShowLocSuggestions(false);
+    setLocSuggestions([]);
+  };
 
   // Clean up object URLs when previews change or component unmounts (Requirement Topic 5)
   useEffect(() => {
@@ -192,7 +234,7 @@ export const PostForm = ({ postToEdit = null, isEdit = false }) => {
 
         {/* Location & Travel Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+          <div ref={locationBoxRef} className="relative">
             <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
               Địa điểm / Thành phố <span className="text-rose-500">*</span>
@@ -202,10 +244,38 @@ export const PostForm = ({ postToEdit = null, isEdit = false }) => {
               name="location"
               value={formData.location}
               onChange={handleInputChange}
+              onFocus={() => setShowLocSuggestions(true)}
               placeholder="Hà Giang, Đà Lạt, Phú Quốc..."
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden transition-all"
               required
             />
+
+            {/* Dropdown gợi ý điểm đến */}
+            {showLocSuggestions && formData.location.trim() && locSuggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-lg overflow-hidden z-30">
+                {locSuggestions.map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => handleSelectLocation(s.name)}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left hover:bg-emerald-50 transition-colors"
+                  >
+                    <span className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                      <MapPin className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-800 truncate">{s.name}</span>
+                      <span className="block text-xs text-slate-400">
+                        {s.postCount > 0 ? `${s.postCount} bài viết trên TravelGram` : 'Điểm đến mới trên TravelGram'}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+                <p className="px-3.5 py-2 text-[10px] text-slate-400 border-t border-slate-100">
+                  Chọn gợi ý để bản đồ ghim đúng tọa độ địa điểm
+                </p>
+              </div>
+            )}
           </div>
 
           <div>
