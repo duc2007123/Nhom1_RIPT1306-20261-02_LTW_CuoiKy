@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import PostCard from '../../components/posts/PostCard';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -7,7 +8,7 @@ const AdminDashboard = () => {
   const [reports, setReports] = useState([]);
   const [users, setUsers] = useState([]);
   const [destinationStats, setDestinationStats] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('pending'); // mặc định chỉ hiện báo cáo chờ duyệt
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -199,8 +200,8 @@ const AdminDashboard = () => {
       ) : (
         <>
           {activeTab === 'reports' && (
-            <div>
-              <div className="mb-4 flex items-center gap-3">
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-3">
                 <label htmlFor="report-status-filter" className="text-sm font-medium text-gray-700">
                   Lọc trạng thái:
                 </label>
@@ -215,74 +216,67 @@ const AdminDashboard = () => {
                   <option value="resolved">Đã xử lý</option>
                   <option value="dismissed">Đã bỏ qua</option>
                 </select>
+                <span className="text-xs text-gray-500">
+                  {reports.filter((r) => r.post).length} báo cáo
+                </span>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                  <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-600">
-                    <tr>
-                      <th className="px-4 py-3">Bài viết</th>
-                      <th className="px-4 py-3">Người báo cáo</th>
-                      <th className="px-4 py-3">Lý do</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {reports.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" className="px-4 py-6 text-center text-gray-500">
-                          Không có báo cáo nào.
-                        </td>
-                      </tr>
+              {reports.filter((r) => r.post).length === 0 ? (
+                <div className="rounded-xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+                  Không có báo cáo nào.
+                </div>
+              ) : (
+                reports
+                  .filter((r) => r.post) // ẩn báo cáo của bài viết đã bị xóa khỏi màn hình
+                  .map((report) => (
+                  <div key={report._id}>
+                    {/* Dải thông tin báo cáo */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-slate-800 px-4 py-3 text-white">
+                      <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm min-w-0">
+                        <span className="font-semibold">{report.reporter?.name || 'Ẩn danh'}</span>
+                        <span className="text-slate-300">đã báo cáo:</span>
+                        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-medium">{report.reason}</span>
+                        {report.description && (
+                          <span className="truncate italic text-slate-300 max-w-xs">"{report.description}"</span>
+                        )}
+                        <span className="text-slate-400 text-[11px]">
+                          {new Date(report.createdAt).toLocaleString('vi-VN')}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium">{report.status}</span>
+                        {report.post && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteViolatingPost(report.post._id, report._id)}
+                            className="rounded-md bg-red-600 px-3 py-1 text-xs font-medium hover:bg-red-700"
+                          >
+                            Xóa bài vi phạm
+                          </button>
+                        )}
+                        {report.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDismissReport(report._id)}
+                            className="rounded-md bg-white/15 px-3 py-1 text-xs font-medium hover:bg-white/25"
+                          >
+                            Bỏ qua
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Bài viết nguyên bản như user thấy */}
+                    {report.post ? (
+                      <PostCard post={report.post} />
                     ) : (
-                      reports.map((report) => (
-                        <tr key={report._id}>
-                          <td className="px-4 py-3 font-medium text-gray-900">
-                            {report.post ? report.post.title : 'Bài viết đã bị xóa'}
-                          </td>
-                          <td className="px-4 py-3 text-gray-700">
-                            {report.reporter?.name || report.reporter?.username || 'Ẩn danh'}
-                          </td>
-                          <td className="px-4 py-3 text-gray-700">
-                            <div>{report.reason}</div>
-                            {report.description && (
-                              <div className="text-xs text-gray-500">{report.description}</div>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-800">
-                              {report.status}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-2">
-                              {report.post && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteViolatingPost(report.post._id, report._id)}
-                                  className="rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-700"
-                                >
-                                  Xóa bài vi phạm
-                                </button>
-                              )}
-                              {report.status === 'pending' && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDismissReport(report._id)}
-                                  className="rounded-md bg-gray-200 px-3 py-1 text-xs font-medium text-gray-800 hover:bg-gray-300"
-                                >
-                                  Bỏ qua
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                      <div className="rounded-b-2xl border border-t-0 border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
+                        Bài viết đã bị xóa.
+                      </div>
                     )}
-                  </tbody>
-                </table>
-              </div>
+                  </div>
+                ))
+              )}
             </div>
           )}
 

@@ -1,15 +1,18 @@
 import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Heart, MessageCircle, MapPin, DollarSign, Calendar, Lock, Globe, Trash2, Edit3, Share2, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Heart, MessageCircle, MapPin, DollarSign, Calendar, Lock, Globe, Trash2, Edit3, Share2, ChevronLeft, ChevronRight, X, Flag } from 'lucide-react';
 import axios from 'axios';
 import { useAuth } from '../../context/AuthContext';
 import CommentSection from '../comments/CommentSection';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import { ReportModal } from './ReportModal';
 
 export const PostCard = ({ post, onPostDeleted }) => {
   const { user, token, isAuthenticated } = useAuth();
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const isPostAuthor = (post.author?._id || post.author)?.toString() === user?._id?.toString();
 
   // Optimistic State for Like
   const [isLiked, setIsLiked] = useState(post.isLiked || false);
@@ -299,6 +302,17 @@ export const PostCard = ({ post, onPostDeleted }) => {
         >
           <Share2 className="w-4 h-4" />
         </button>
+
+        {/* Nút báo cáo — ẩn với tác giả và admin */}
+        {isAuthenticated && !isPostAuthor && user?.role !== 'admin' && (
+          <button
+            onClick={() => setReportOpen(true)}
+            className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
+            title="Báo cáo bài viết"
+          >
+            <Flag className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* 1-Level Nested Comments Section */}
@@ -309,6 +323,11 @@ export const PostCard = ({ post, onPostDeleted }) => {
           onCommentAdded={() => setCommentsCount((c) => c + 1)}
           onCommentDeleted={(count) => setCommentsCount((c) => Math.max(0, c - count))}
         />
+      )}
+
+      {/* Popup báo cáo bài viết */}
+      {reportOpen && (
+        <ReportModal postId={post._id} onClose={() => setReportOpen(false)} />
       )}
 
       {/* Lightbox kiểu gallery: ảnh lớn giữa màn hình, caption + thumbnails bên dưới */}

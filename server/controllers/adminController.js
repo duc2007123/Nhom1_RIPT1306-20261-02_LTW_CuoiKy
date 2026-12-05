@@ -32,8 +32,8 @@ export const getReportsForAdmin = async (req, res, next) => {
         .populate('reporter', 'name username email')
         .populate({
           path: 'post',
-          select: 'title content images location author createdAt',
-          populate: { path: 'author', select: 'name username email isLocked' },
+          select: 'title content images location author createdAt visibility travelDate cost',
+          populate: { path: 'author', select: 'name username email avatar isLocked' },
         })
         .populate('reviewedBy', 'name username'),
       Report.countDocuments(filter),
