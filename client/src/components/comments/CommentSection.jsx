@@ -65,7 +65,7 @@ export const CommentSection = ({ postId, postAuthorId, onCommentAdded, onComment
     if (!text.trim()) return false;
     if (text.trim().length > MAX_LENGTH) {
       alert(`Bình luận không được quá ${MAX_LENGTH} ký tự`);
-      return false;
+      return false; 
     }
     return true;
   };

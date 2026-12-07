@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
-import { uploadDir } from '../middleware/uploadMiddleware.js';
 import Post from '../models/Post.js';
 import { notifyUser } from '../socket/socketHandler.js';
 
@@ -358,11 +357,10 @@ export const updateProfile = async (req, res, next) => {
     }
 
     if (errors.length > 0) {
-      if (req.file) fs.promises.unlink(req.file.path).catch(() => {});
       return res.status(400).json({ success: false, message: errors.join(', ') });
     }
 
-    if (req.file) updates.avatar = `/uploads/${req.file.filename}`;
+    if (req.file?.cloudinaryUrl) updates.avatar = req.file.cloudinaryUrl;
 
     if (mongoose.connection.readyState !== 1) {
       return res.status(200).json({
@@ -378,8 +376,9 @@ export const updateProfile = async (req, res, next) => {
       runValidators: true
     }).select('-password');
 
-    // Xóa file ảnh đại diện cũ nếu là ảnh đã upload lên server
+    // Ảnh đại diện cũ là file local (/uploads/) thì xóa khỏi đĩa; ảnh Cloudinary giữ nguyên
     if (updates.avatar && oldAvatar && oldAvatar.startsWith('/uploads/')) {
+      const uploadDir = path.resolve(process.cwd(), 'uploads');
       fs.promises.unlink(path.join(uploadDir, path.basename(oldAvatar))).catch(() => {});
     }
 
