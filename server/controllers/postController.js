@@ -431,7 +431,7 @@ export const createPost = async (req, res, next) => {
 
     let images = [];
     if (req.files && req.files.length > 0) {
-      images = req.files.map((file) => file.cloudinaryUrl);
+      images = req.files.map((file) => `/uploads/${file.filename}`);
     } else if (req.body.images) {
       images = Array.isArray(req.body.images) ? req.body.images : [req.body.images];
     }
@@ -529,7 +529,7 @@ export const updatePost = async (req, res, next) => {
     if (req.files?.length || req.body.existingImages !== undefined || req.body.images !== undefined) {
       newImages = [
         ...retainedImages,
-        ...(req.files || []).map((file) => file.cloudinaryUrl)
+        ...(req.files || []).map((file) => `/uploads/${file.filename}`)
       ];
       if (newImages.length > 6) {
         return res.status(400).json({ success: false, message: 'Mỗi bài viết chỉ được đính kèm tối đa 6 ảnh' });
